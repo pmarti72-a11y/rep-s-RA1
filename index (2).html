@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qüestionari: Atenció a la Dependència</title>
+  <style>
+    :root{
+      --bg:#f8fbff;
+      --card:#ffffff;
+      --primary:#1e88e5;
+      --text:#122;
+      --muted:#666;
+      --correct:#a5d6a7;
+      --incorrect:#ef9a9a;
+      --btn:#e6eef9;
+    }
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;}
+    body{
+      background:var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      box-sizing:border-box;
+    }
+    .card{
+      width:100%;
+      max-width:900px;
+      background:var(--card);
+      border-radius:12px;
+      box-shadow:0 6px 24px rgba(20,30,40,0.08);
+      padding:22px;
+      box-sizing:border-box;
+    }
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap;}
+    h1{font-size:1.25rem;margin:0;}
+    .progress{font-size:.95rem;color:var(--muted);}
+    .question-area{margin-top:12px;}
+    .question-text{font-size:1.05rem;margin:0 0 12px 0;}
+    .options{display:flex;flex-direction:column;gap:10px;}
+    .opt {
+      background:var(--btn);
+      border:0;
+      padding:12px 14px;
+      border-radius:10px;
+      text-align:left;
+      cursor:pointer;
+      font-size:1rem;
+      box-shadow:inset 0 -1px 0 rgba(0,0,0,0.03);
+    }
+    .opt:hover{filter:brightness(.99)}
+    .opt[disabled]{opacity:.75;cursor:not-allowed}
+    .feedback{margin-top:12px;font-weight:700;color:var(--muted);}
+    .correct{background:var(--correct) !important;}
+    .incorrect{background:var(--incorrect) !important;}
+    .nav{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      margin-top:18px;
+      flex-wrap:wrap;
+    }
+    .nav-left{display:flex;gap:10px;align-items:center;}
+    .btn {
+      background:var(--primary);
+      color:white;
+      border:0;
+      padding:10px 14px;
+      border-radius:9px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .btn.secondary{background:#ccc;color:#111}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    #scoreSmall{color:var(--muted);font-size:.95rem}
+    .final{ text-align:center; padding:22px 10px;}
+    .final h2{margin:0 0 10px 0}
+    .final p{margin:0 0 18px 0;color:var(--muted)}
+    .retry{background:#4caf50;color:white;border:0;padding:10px 14px;border-radius:9px;cursor:pointer}
+    .form-group{margin:16px 0;text-align:left;display:flex;flex-direction:column;align-items:center;}
+    .form-group label{display:block;margin-bottom:6px;font-weight:600}
+    .form-group input{width:100%;max-width:400px;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:1rem}
+    @media (max-width:600px){
+      .card{padding:16px}
+      .opt{padding:10px;font-size:.98rem}
+      h1{font-size:1rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="title">
+    <header>
+      <div>
+        <h1 id="title">Qüestionari de repàs: Atenció a la Dependència</h1>
+        <div id="subtitle" class="progress">40 preguntes — una per pàgina · retroalimentació immediata</div>
+      </div>
+      <div id="scoreSmall">Progrés: 0 / 40</div>
+    </header>
+
+    <main class="question-area" id="mainArea" aria-live="polite">
+      <!-- Contingut injectat per JavaScript -->
+    </main>
+
+    <div class="nav" aria-hidden="false">
+      <div class="nav-left">
+        <button id="prevBtn" class="btn secondary" onclick="prevQuestion()">Anterior</button>
+      </div>
+      <div style="flex:1;text-align:center;color:var(--muted)" id="hint">Selecciona una opció per rebre feedback immediat.</div>
+      <div style="text-align:right">
+        <button id="nextBtn" class="btn" onclick="nextQuestion()">Següent</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const questions = [
+      { q: "Què constitueix la Xarxa de Serveis Socials?", options: [
+        "El conjunt de recursos, prestacions, activitats, programes i equipaments destinats a l'atenció social de la població.",
+        "Només els serveis socials de titularitat pública de l'Administració de la Generalitat.",
+        "Únicament els serveis especialitzats dirigits a col·lectius concrets.",
+        "El model d'organització política i econòmica que proveeix de certs serveis."
+      ], answer: 0 },
+
+      { q: "Quina és una altra denominació per als serveis socials generals?", options: [
+        "Serveis de caràcter tècnic.",
+        "Serveis de salut integral.",
+        "Serveis comunitaris, de base o d'atenció primària.",
+        "Serveis especialitzats per a la discapacitat."
+      ], answer: 2 },
+
+      { q: "Els serveis socials especialitzats es dirigeixen a:", options: [
+        "Tota la ciutadania en general.",
+        "Col·lectius que requereixen una atenció especialitzada, com ara infància, discapacitat o persones grans.",
+        "Només les persones que pateixen gran dependència.",
+        "Únicament persones greument afectades amb discapacitat física."
+      ], answer: 1 },
+
+      { q: "Quina de les següents prestacions és gestionada pels serveis socials generals?", options: [
+        "Centres residencials.",
+        "Habitatges tutelats.",
+        "Informació i orientació, ajuda a domicili, o prevenció i inserció social.",
+        "Centres d'acolliment."
+      ], answer: 2 },
+
+      { q: "Què són els Plans d'intervenció segons els documents?", options: [
+        "Instruments de programació que s'estableixen a llarg termini i afecten grans col·lectius o sectors de la població.",
+        "El document que recull les prestacions i ajudes adreçades a les persones en situació de dependència.",
+        "La valoració duta a terme al domicili de la persona per determinar el seu grau de dependència.",
+        "Documents que recullen exclusivament les competències locals."
+      ], answer: 0 },
+
+      { q: "Quin organisme és la màxima instància dels serveis socials a Espanya?", options: [
+        "La Secretaria d'Estat de la Seguretat Social.",
+        "El Govern Autonòmic.",
+        "El Ministeri de Sanitat, Consum i Benestar Social.",
+        "Les entitats locals."
+      ], answer: 2 },
+
+      { q: "Quina és una de les competències transferides a les comunitats autònomes en matèria de serveis socials?", options: [
+        "Publicar el Catàleg de Referència de Serveis Socials per a tot el territori estatal.",
+        "Garantir l'assistència a les persones en cas de necessitat (malaltia, atur, jubilació, etc.).",
+        "Desenvolupar la seva pròpia llei de serveis socials.",
+        "Organitzar els serveis socials per si mateixos en poblacions menors de 20.000 habitants."
+      ], answer: 2 },
+
+      { q: "Què han d'organitzar per si mateixos els ajuntaments de poblacions de més de 20.000 habitants en matèria de serveis socials?", options: [
+        "La teleassistència.",
+        "Els serveis socials.",
+        "Exclusivament els serveis residencials.",
+        "El Catàleg de Referència Estatal."
+      ], answer: 1 },
+
+      { q: "Com es classifiquen els dos tipus de prestacions bàsiques definides per la llei?", options: [
+        "Prestacions terapèutiques i assistencials.",
+        "Prestacions de serveis i prestacions econòmiques.",
+        "Prestacions internacionals i autonòmiques.",
+        "Prestacions bàsiques i complementàries."
+      ], answer: 1 },
+
+      { q: "Què recull el catàleg de serveis socials?", options: [
+        "El marc normatiu i organitzatiu de l'atenció a la dependència a Catalunya.",
+        "El conjunt d'impostos destinats a finançar els serveis.",
+        "Les prestacions i ajudes adreçades a les persones en situació de dependència.",
+        "Els resultats del Barem de Valoració de la Dependència (BVD)."
+      ], answer: 2 },
+
+      { q: "Quina és la finalitat principal dels serveis d'atenció domiciliària (SAD)?", options: [
+        "Facilitar el trasllat temporal a un centre residencial.",
+        "Afavorir la permanència de la persona usuària al seu domicili.",
+        "Oferir atenció integral les 24 hores del dia.",
+        "Proporcionar serveis terapèutics complexos."
+      ], answer: 1 },
+
+      { q: "El Servei d'Ajuda a Domicili (SAD) se centra bàsicament en:", options: [
+        "L'assistència telemàtica davant de situacions urgents.",
+        "L'atenció a la cura personal i el suport a les tasques domèstiques.",
+        "La rehabilitació funcional i les teràpies cognitives.",
+        "L'acolliment temporal o permanent per a persones amb discapacitat que tenen certa autonomia."
+      ], answer: 1 },
+
+      { q: "Què proporciona el servei de teleassistència?", options: [
+        "Atenció a la cura personal.",
+        "Servei d'assistència telemàtica que proporciona resposta immediata davant de situacions urgents o inseguretat, així com de suport en solitud o aïllament.",
+        "Serveis complementaris com podologia i perruqueria.",
+        "Suport en tasques domèstiques."
+      ], answer: 1 },
+
+      { q: "Quins són els centres substitutoris de les llars per a persones que, generalment, no poden ser ateses en el seu entorn familiar o no poden viure de forma independent?", options: [
+        "Centres de dia.",
+        "Habitatges tutelats.",
+        "Les residències.",
+        "Serveis d'atenció domiciliària."
+      ], answer: 2 },
+
+      { q: "Quin dels següents s'inclou dins dels serveis terapèutics que presten les residències?", options: [
+        "Allotjament i manutenció.",
+        "Assistència a les activitats de la vida diària (AVD).",
+        "Atenció sociosanitària, psicològica i teràpies cognitives.",
+        "Cafeteria i perruqueria."
+      ], answer: 2 },
+
+      { q: "Quines dues tipologies de residents es poden diferenciar a les residències per a gent gran segons l'autonomia i els recursos d'atenció que necessiten?", options: [
+        "Residents amb autonomia suficient i residents amb autonomia escassa o nul·la.",
+        "Residents amb gran dependència i residents amb dependència moderada.",
+        "Residents amb discapacitat psíquica i residents amb discapacitat física.",
+        "Residents temporals i residents permanents."
+      ], answer: 0 },
+
+      { q: "Les residències per a persones amb malalties mentals solen anomenar-se també:", options: [
+        "Centres de dia ocupacionals.",
+        "Centres de valoració i orientació (CVO).",
+        "Minirresidències o cases llar.",
+        "Comunitats terapèutiques dirigides a la rehabilitació funcional."
+      ], answer: 2 },
+
+      { q: "Les residències per a persones amb discapacitat que ofereixen acolliment temporal o permanent en règim d'internat a persones amb certa autonomia personal, però amb problemes d'integració familiar, es denominen:", options: [
+        "Residències per a persones greument afectades.",
+        "Residències per a persones adultes.",
+        "Centres de dia.",
+        "Residències per a trastorns greus de conducta."
+      ], answer: 1 },
+
+      { q: "Quina és la intenció amb què s'estableix el conjunt d'habitatges anomenat \"Recursos d'allotjament alternatiu\"?", options: [
+        "Substituir completament l'atenció residencial.",
+        "Permetre a les persones amb necessitats específiques viure de manera independent en un entorn normalitzat.",
+        "Proporcionar un lloc per a estades curtes (1-3 dies).",
+        "Unificar l'atenció domiciliària i la residencial."
+      ], answer: 1 },
+
+      { q: "Quina variable NO és utilitzada per establir les diferències entre els Recursos d'allotjament alternatiu (pisos protegits, habitatges tutelats)?", options: [
+        "El col·lectiu al qual va dirigit.",
+        "El nivell de suport o supervisió que es presta.",
+        "El nombre d'anys d'experiència dels professionals.",
+        "El nombre de persones que hi viuen (unitat convivencial)."
+      ], answer: 2 },
+
+      { q: "Com s'anomenen els recursos intermedis, ja que el seu objectiu és alleugerir la càrrega que suposa per a la família l'atenció de la persona dependent?", options: [
+        "Recursos de suport mèdic.",
+        "Serveis de respir familiar.",
+        "Centres d'atenció integral permanent.",
+        "Serveis d'inserció social."
+      ], answer: 1 },
+
+      { q: "Quin servei presta atenció integral a les necessitats bàsiques i terapèutiques de les persones usuàries durant l'horari diürn?", options: [
+        "Serveis d'atenció diürna (no concebuts com a terapèutics).",
+        "Serveis de centres de dia.",
+        "Serveis de centres de nit.",
+        "Teleassistència."
+      ], answer: 1 },
+
+      { q: "Els serveis de centres de nit estan orientats preferentment a l'atenció de persones amb:", options: [
+        "Discapacitat física greu amb necessitat de rehabilitació funcional.",
+        "Demència o malaltia mental que pateixen processos d'agitació, alteració del son i trastorns de conducta a la nit.",
+        "Dependència moderada (Grau I).",
+        "Necessitats bàsiques de cura personal i suport a les tasques domèstiques."
+      ], answer: 1 },
+
+      { q: "Les estades curtes, dins dels serveis de suport temporal a les famílies, duren generalment:", options: [
+        "3 a 5 dies (caps de setmana llargs).",
+        "Més de 5 dies (vacances o emergències).",
+        "1 a 3 dies (generalment caps de setmana).",
+        "Una setmana completa."
+      ], answer: 2 },
+
+      { q: "Quina és una de les finalitats per les quals es programen les estades llargues de suport temporal a les famílies (més de 5 dies)?", options: [
+        "Per realitzar la valoració del grau de dependència.",
+        "Per a intervenció quirúrgica o vacances de la família.",
+        "Per rebre atenció sociosanitària i psicològica.",
+        "Per realitzar un Pla d'Acció Mundial de l'OMS."
+      ], answer: 1 },
+
+      { q: "La prestació econòmica vinculada al servei està destinada a finançar el cost dels serveis socials privats quan no sigui possible l'atenció per mitjà de:", options: [
+        "Les prestacions tecnològiques.",
+        "Els serveis públics o concertats.",
+        "La Seguretat Social.",
+        "Els serveis d'atenció domiciliària (SAD)."
+      ], answer: 1 },
+
+      { q: "Quin tipus de prestació econòmica es rep com a compensació per ser atès per un familiar (cuidador no professional), d'acord amb el grau i nivell de dependència?", options: [
+        "Prestació per atencions en l'entorn familiar i cuidadors no professionals.",
+        "Prestació d'assistència personal.",
+        "Prestació vinculada al servei.",
+        "Prestació de suport temporal."
+      ], answer: 0 },
+
+      { q: "Les prestacions tecnològiques poden estar destinades a:", options: [
+        "L'adquisició de productes de suport necessaris per al desenvolupament de la vida ordinària.",
+        "Finançar els grups d'autoajuda.",
+        "La contractació d'un assistent personal.",
+        "El finançament de les pensions de vellesa."
+      ], answer: 0 },
+
+      { q: "El moviment de vida independent defensa que totes les persones tenen els mateixos drets i el mateix control sobre les seves vides, independentment de:", options: [
+        "El seu nivell de renda.",
+        "La seva capacitat de funcionament.",
+        "La seva edat.",
+        "Si viuen en un entorn residencial o al domicili propi."
+      ], answer: 1 },
+
+      { q: "Quina terminologia considera discriminatòria el moviment de vida independent?", options: [
+        "Vida independent i autonomia personal.",
+        "Diversitat funcional i funcionalitat.",
+        "Retard, deficiència i minusvalidesa.",
+        "Assistència personal i autocura."
+      ], answer: 2 },
+
+      { q: "El nou concepte proposat pel moviment de vida independent per referir-se a les persones que fan les tasques habituals de manera diferent és:", options: [
+        "Persona dependent.",
+        "Diversitat funcional.",
+        "Persona amb discapacitat intel·lectual.",
+        "Resident amb autonomia escassa."
+      ], answer: 1 },
+
+      { q: "Quins són els quatre pilars que configuren l'estat del benestar a Espanya, segons els documents?", options: [
+        "El sistema de pensions, el sistema sanitari, el sistema educatiu i el sistema per a l'Autonomia i Atenció a la Dependència (SAAD).",
+        "La Seguretat Social, l'IRPF, l'IVA i l'IBI.",
+        "La deficiència, la discapacitat, la dependència i l'autonomia.",
+        "L'Estat, les Comunitats Autònomes, les entitats locals i els usuaris."
+      ], answer: 0 },
+
+      { q: "La Llei de promoció de l'autonomia personal i atenció a les persones en situació de dependència, que va crear el SAAD, és de l'any:", options: [
+        "1978.",
+        "1986.",
+        "1990.",
+        "Desembre de 2006."
+      ], answer: 3 },
+
+      { q: "Què defineixen les ABVD (Activitats bàsiques de la vida diària)?", options: [
+        "La pèrdua o anormalitat d'una funció corporal.",
+        "Aquelles activitats que permeten a la persona desenvolupar-se amb un mínim d'autonomia i independència, com la cura personal, la mobilitat essencial i entendre ordres senzilles.",
+        "Les limitacions en la realització d'activitats essencials a conseqüència d'una deficiència.",
+        "Les tasques d'assistència sociosanitària."
+      ], answer: 1 },
+
+      { q: "Segons el model tradicional, quin és l'últim esglaó de la cadena (Deficiència -> Discapacitat -> ...)?", options: [
+        "Autonomia.",
+        "Suports tècnics.",
+        "Dependència.",
+        "Entorn sociocultural."
+      ], answer: 2 },
+
+      { q: "La crítica al model tradicional de dependència és que no té en compte el paper de:", options: [
+        "La rehabilitació i la medicina.",
+        "El cost econòmic de l'atenció.",
+        "L'entorn i de la societat en la generació de la dependència.",
+        "Les activitats bàsiques de la vida diària (ABVD)."
+      ], answer: 2 },
+
+      { q: "Quina és la finalitat del SAAD (Sistema per a l'Autonomia i l'Atenció a la Dependència)?", options: [
+        "Limitar la participació de les comunitats autònomes en l'atenció social.",
+        "Garantir l'atenció i la protecció a totes les persones que es troben en situació de dependència al nostre país.",
+        "Publicar exclusivament el Catàleg de Referència de Serveis Socials.",
+        "Dur a terme les estades llargues en residències."
+      ], answer: 1 },
+
+      { q: "Quin instrument s'utilitza per determinar el grau de dependència d'una persona?", options: [
+        "El Pla Individual d'Atenció (PIA).",
+        "L'Estratègia Espanyola sobre Discapacitat.",
+        "El Barem de Valoració de la Dependència (BVD).",
+        "La LOGSE."
+      ], answer: 2 },
+
+      { q: "Quantes vegades al dia necessita ajuda una persona amb Dependència Moderada (Grau I), segons el BVD?", options: [
+        "Almenys un cop al dia.",
+        "Dos i tres vegades al dia, però sense presència permanent.",
+        "Diversos cops al dia i necessita presència indispensable i contínua.",
+        "No requereix ajuda, només supervisió."
+      ], answer: 0 },
+
+      { q: "Una persona que presenta una Gran Dependència (Grau III) obté una puntuació al BVD de:", options: [
+        "De 25 a 49 punts.",
+        "De 50 a 74 punts.",
+        "Igual o major a 75 punts.",
+        "Menys de 25 punts."
+      ], answer: 2 }
+    ];
+
+    let current = 0;
+    let answers = new Array(questions.length).fill(null);
+    let score = 0;
+
+    const mainArea = document.getElementById('mainArea');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const scoreSmall = document.getElementById('scoreSmall');
+    const hint = document.getElementById('hint');
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderQuestion() {
+      const q = questions[current];
+      scoreSmall.textContent = `Progrés: ${current + 1} / ${questions.length}`;
+      hint.textContent = 'Selecciona una opció per rebre feedback immediat.';
+      const optsHtml = q.options.map((opt, i) => {
+        return `<button class="opt" data-index="${i}" type="button" aria-pressed="false">${String.fromCharCode(97+i)}) ${escapeHtml(opt)}</button>`;
+      }).join('');
+      mainArea.innerHTML = `
+        <div>
+          <div class="question-text"><strong>${current + 1}.</strong> ${escapeHtml(q.q)}</div>
+          <div class="options" id="optionsArea">${optsHtml}</div>
+          <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+        </div>
+      `;
+
+      const optionButtons = mainArea.querySelectorAll('.opt');
+      optionButtons.forEach(btn => {
+        const idx = Number(btn.getAttribute('data-index'));
+        btn.addEventListener('click', () => selectAnswer(idx, btn));
+        if (answers[current] !== null) {
+          btn.disabled = true;
+          if (answers[current] === idx) {
+            if (idx === questions[current].answer) btn.classList.add('correct');
+            else btn.classList.add('incorrect');
+          }
+          if (idx === questions[current].answer) btn.classList.add('correct');
+        }
+      });
+
+      prevBtn.disabled = (current === 0);
+      if (answers[current] !== null) {
+        nextBtn.disabled = false;
+        nextBtn.style.display = 'inline-block';
+        hint.textContent = 'Prem "Següent" per continuar.';
+      } else {
+        nextBtn.disabled = false;
+        nextBtn.style.display = 'inline-block';
+      }
+    }
+
+    function selectAnswer(idx, btn) {
+      if (answers[current] !== null) return;
+      answers[current] = idx;
+      const optionButtons = mainArea.querySelectorAll('.opt');
+      optionButtons.forEach(b => b.disabled = true);
+      const feedbackEl = document.getElementById('feedback');
+      if (idx === questions[current].answer) {
+        btn.classList.add('correct');
+        feedbackEl.textContent = 'Correcte!';
+      } else {
+        btn.classList.add('incorrect');
+        const correctBtn = Array.from(optionButtons).find(b => Number(b.getAttribute('data-index')) === questions[current].answer);
+        if (correctBtn) correctBtn.classList.add('correct');
+        feedbackEl.textContent = 'Incorrecte. La resposta correcta és: ' + String.fromCharCode(97+questions[current].answer) + ') ' + questions[current].options[questions[current].answer];
+      }
+      updateScoreDisplay();
+      hint.textContent = 'Prem "Següent" per continuar.';
+    }
+
+    function updateScoreDisplay() {
+      const answeredCount = answers.filter(a => a !== null).length;
+      scoreSmall.textContent = `Progrés: ${current + 1} / ${questions.length} · Respostes: ${answeredCount}`;
+    }
+
+    function nextQuestion() {
+      if (answers[current] === null) {
+        alert('Si us plau, selecciona una opció abans de continuar.');
+        return;
+      }
+      if (current < questions.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        computeScoreAndShowFinal();
+      }
+    }
+
+    function prevQuestion() {
+      if (current > 0) {
+        current--;
+        renderQuestion();
+      }
+    }
+
+    function computeScoreAndShowFinal() {
+      score = 0;
+      for (let i = 0; i < questions.length; i++) {
+        if (answers[i] === questions[i].answer) score++;
+      }
+      const percent = Math.round((score / questions.length) * 100);
+      mainArea.innerHTML = `
+        <div class="final" role="status" aria-live="polite">
+          <h2>Has completat el qüestionari! 🎉</h2>
+          <p>Has encertat <strong>${score}</strong> de <strong>${questions.length}</strong> preguntes (${percent}%).</p>
+          <div class="form-group">
+            <label for="studentName">Nom:</label>
+            <input type="text" id="studentName" placeholder="Introdueix el teu nom">
+          </div>
+          <div class="form-group">
+            <label for="studentSurname">Cognoms:</label>
+            <input type="text" id="studentSurname" placeholder="Introdueix els teus cognoms">
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+            <button class="btn" onclick="downloadPDF()">Descarregar PDF</button>
+            <button class="retry" onclick="restart()">Torna-ho a fer</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('scoreSmall').textContent = `Progrés: ${questions.length} / ${questions.length}`;
+      prevBtn.disabled = true;
+      nextBtn.style.display = 'none';
+      hint.textContent = '';
+    }
+
+    function downloadPDF() {
+      const name = document.getElementById('studentName').value.trim();
+      const surname = document.getElementById('studentSurname').value.trim();
+      
+      if (!name || !surname) {
+        alert('Si us plau, introdueix el teu nom i cognoms abans de descarregar el PDF.');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      const percent = Math.round((score / questions.length) * 100);
+      const date = new Date().toLocaleDateString('ca-ES');
+      
+      doc.setFontSize(18);
+      doc.text('Questionari: Atencio a la Dependencia', 105, 30, { align: 'center' });
+      
+      doc.setFontSize(14);
+      doc.text('Certificat de Resultats', 105, 45, { align: 'center' });
+      
+      doc.setFontSize(12);
+      doc.text('Alumne/a:', 20, 70);
+      doc.setFont(undefined, 'bold');
+      doc.text(name + ' ' + surname, 50, 70);
+      
+      doc.setFont(undefined, 'normal');
+      doc.text('Data:', 20, 85);
+      doc.setFont(undefined, 'bold');
+      doc.text(date, 50, 85);
+      
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(14);
+      doc.text('Resultats:', 20, 105);
+      
+      doc.setFontSize(20);
+      doc.setFont(undefined, 'bold');
+      doc.text('Percentatge d\'encerts: ' + percent + '%', 105, 125, { align: 'center' });
+      
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'normal');
+      doc.text('Preguntes encertades: ' + score + ' de ' + questions.length, 105, 140, { align: 'center' });
+      
+      doc.setFontSize(10);
+      doc.text('Aquest document certifica els resultats obtinguts al questionari', 105, 170, { align: 'center' });
+      doc.text('de repas "Atencio a la Dependencia".', 105, 178, { align: 'center' });
+      
+      doc.save('Resultats_Questionari_' + name.replace(/\s/g, '_') + '.pdf');
+    }
+
+    function restart() {
+      current = 0;
+      answers = new Array(questions.length).fill(null);
+      score = 0;
+      renderQuestion();
+      nextBtn.style.display = 'inline-block';
+      hint.textContent = 'Selecciona una opció per rebre feedback immediat.';
+    }
+
+    // iniciar
+    renderQuestion();
+  </script>
+</body>
+</html>
